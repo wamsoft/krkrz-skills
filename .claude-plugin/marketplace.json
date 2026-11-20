@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "krkrz-skills",
+  "description": "吉里吉里Z (krkrz) 開発用スキルの配布元",
+  "owner": { "name": "wamsoft", "url": "https://github.com/wamsoft" },
+  "plugins": [
+    {
+      "name": "krkrz-skills",
+      "description": "吉里吉里Z (krkrz) 開発用スキル集 — 本体クラス API / TJS2 言語 / Elements UI / REPL 駆動 / ブラウザ UI",
+      "author": { "name": "Go Watanabe" },
+      "source": "./plugins/krkrz-skills",
+      "category": "development",
+      "homepage": "https://github.com/wamsoft/krkrz-skills"
+    }
+  ]
+}
