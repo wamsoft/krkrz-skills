@@ -1,6 +1,6 @@
 {
   "name": "krkrz-skills",
-  "version": "0.20261120.0",
+  "version": "0.20261202.0",
   "description": "吉里吉里Z (krkrz) 開発用スキル集 — 本体クラス API / TJS2 言語 / Elements UI / REPL 駆動 / ブラウザ UI",
   "author": { "name": "Go Watanabe" },
   "homepage": "https://github.com/wamsoft/krkrz-skills",
