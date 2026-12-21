@@ -546,6 +546,11 @@ button / slider / dial / thumbwheel の枠がまとめて付く/消える。 状
 生きている**ので、 キー/パッドのナビゲーションと `hilite` frame への切替は
 従来どおり動く。
 
+読み出しは初期化の前でも実際に効く値を返す (スクリプトが設定していなければ
+`false`)。 一時的に変える画面は、 入るときに読んで出るときに書き戻せばよい
+(部品見本の elements_gallery / elements_flow がそうしている。 以前は初期化の前に
+読むと elements のテーマの既定 `true` が返り、 書き戻すと枠が残った)。
+
 > クラス内から触るときは `global.ElementsDialog.focusRing`。 `ElementsDialog` を継承した
 > クラスのメソッド内で素の `ElementsDialog` と書くと親クラス参照になり、 static
 > プロパティへの代入が「メンバが見つかりません」になる。
