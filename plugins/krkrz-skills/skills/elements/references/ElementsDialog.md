@@ -1,6 +1,16 @@
 # Elements ベース汎用ダイアログ機構
 
-吉里吉里Z 上で [Elements](https://github.com/wamsoft/elements) (ThorVG ベースの C++ GUI ライブラリ) を埋め込み、 JSON 定義のモーダル/非モーダルダイアログを動作させるための機構の現状記録。 設計の経緯ではなく、 実装済み構造の参照ドキュメント。
+吉里吉里Z 上で [Elements](https://github.com/wamsoft/elements) (C++ GUI ライブラリ) を埋め込み、 JSON 定義のモーダル/非モーダルダイアログを動作させるための機構の現状記録。 設計の経緯ではなく、 実装済み構造の参照ドキュメント。
+
+> **描画 (2026-12-21 から)**: 図形と画像は elements の自前の CPU 描画、 文字は本体の
+> glyphware (グリフのビットマップ) で描く。 本体は既定で ThorVG を持たない
+> (CMake `KRKRZ_ELEMENTS_THORVG=OFF`)。 SVG は描けるプラグイン (layerExVector) を
+> 読み込んだときだけ描ける (無ければ pad_icon はフォント版)。 `KRKRZ_ELEMENTS_THORVG=ON`
+> は切り戻し用で、 起動オプション `-elementsraster=thorvg` / `-elementstext=thorvg`
+> (環境変数 `ELEMENTS_RASTER=thorvg` / `KRKRZ_ELEMENTS_TEXT=thorvg`) で ThorVG の描画へ
+> 戻せる (指定しなければそのビルドでも自前の描画)。 以下の記述・実測のうち ThorVG を
+> 前提にしたものは、 断りの無い限り切り替え前の記録。 経緯と比較は
+> `ElementsVectorRendering.md` ( krkrz_dev の ElementsVectorRendering.md )。
 
 > **層構造とドキュメント地図** = umbrella の
 > [doc/topics/core/elements.md](https://github.com/wamsoft/krkrz_dev/blob/develop/doc/topics/core/elements.md)。
@@ -39,8 +49,8 @@ overlay-modal / navigator フロー / テキスト入力 (WM_CHAR / サロゲー
 
 ## DrawDevice との接続
 
-> **提示は premultiplied 合成**。 Elements の canvas は ThorVG の Sw raster が
-> `ColorSpace::ARGB8888` (= alpha-premultiplied) で出力するので、 各 renderer は
+> **提示は premultiplied 合成**。 Elements の canvas は ARGB8888
+> (= alpha-premultiplied。 ThorVG の Sw raster と同じ並び) で出力するので、 各 renderer は
 > 「src の RGB に既にアルファが掛かっている」前提で合成する
 > (D3D11 = `SrcBlend = ONE` / GL = `GL_ONE` / SDL =
 > `SDL_BLENDMODE_BLEND_PREMULTIPLIED`)。 straight alpha で合成すると
@@ -367,7 +377,10 @@ var r = dlg.showModalFile("ui/launcher.jsonc",
   恒久的に変わり、 下げた場合はその場で切り詰める。 0 でキャッシュ無効。
 - `ElementsDialog.setPadIconBase(dir)` — pad_icon (Kenney input prompts) のベース
   ディレクトリ (storage パス、 配下に xbox/ps/switch/keyboard + vector/*.svg)。
-  未設定だと pad_icon は灰色プレースホルダになる。
+  未設定だと pad_icon は灰色プレースホルダになる。 SVG は SVG を描けるプラグイン
+  (layerExVector) が読み込まれているときだけ描ける (本体は SVG を描く部品を持たない)。
+  プラグインが無いと、 `use_font` を省略した pad_icon はフォント版になり、 SVG の
+  `image` は描かれない (ログに 1 回出る)。 仕組みは `ElementsVectorRendering.md` §8.5。
 - `ElementsDialog.setPadTheme(name)` — "xbox"/"ps"/"switch"/"keyboard"/"none"/"auto"。
   "auto" は接続パッドの系統 (`System.padStyle`) から自動選択する。 系統が判定
   できないプラットフォーム (Windows 等) では、 **パッドが 1 つでも繋がっていれば
@@ -430,10 +443,10 @@ var r = dlg.showModalFile("ui/launcher.jsonc",
   widget を再デコードして差し替える (画面の開き直し不要。 overlay もパネルも
   invalidate される)。 登録前に build した widget は空表示のままなので、
   初回だけは画面 push の前に registerImage しておく。
-- ⚠ **Elements の画像デコーダ (ThorVG/stb) は krkrz の BMP を読めない**
+- ⚠ **Elements の画像デコーダ (stb) は krkrz の BMP を読めない**
   (stb が "bad offset" で拒否)。 セーブサムネイルは BMP 保存 (saveThumbnail)
   なので、 **krkrz Layer に loadImages → saveLayerImage で PNG 化 → その PNG を
-  registerImage** する。 PNG/JPEG/WEBP は ThorVG が直接デコードする。
+  registerImage** する。 PNG/JPEG は stb が前乗算の画素にデコードする。
 - `ElementsDialog.registerLayerImage(name, layer [, left, top, width, height])` —
   **Layer の画素をそのまま** `name` で登録する (エンコードもファイルも介さない)。
   TJS で描いた絵 (TextRender でメッセージ窓と同じ書体で描いた文字など) を毎回
@@ -443,10 +456,9 @@ var r = dlg.showModalFile("ui/launcher.jsonc",
   - 画素は行を上から順に詰め直し (吉里吉里の画像は下から上の並び)、 乗算していない
     アルファ (`ltAlpha` 等) はその場で乗算済みにしてストアへ入れる。 `ltAddAlpha` は
     乗算済みのまま、 `ltOpaque` はアルファを無視して不透明にする。 色の並び
-    (0xAARRGGBB) は ThorVG の ARGB8888 と同じなので並べ替えない。
+    (0xAARRGGBB) は Elements の ARGB8888 と同じなので並べ替えない。
   - Elements 側はストアの項目が生の画素なら `resource_loader::read_raw()` で受け取り、
-    デコードせずに ThorVG の画像を作る (`pixmap` がバッファを参照するだけでコピーも
-    しない)。 1 つの名前に入るのはファイルのバイト列か生の画素のどちらか一方で、
+    デコードせずに `pixmap` の画素にする。 1 つの名前に入るのはファイルのバイト列か生の画素のどちらか一方で、
     登録し直すと種類ごと置き換わる。
 
 ### セッション共有変数 (static、 `ElementsDialog.getSharedVars` ほか)
@@ -540,7 +552,7 @@ button / slider / dial / thumbwheel の枠がまとめて付く/消える。 状
 
 ### 描画密度 (static、 `ElementsDialog.renderScale`)
 
-overlay の ThorVG ラスタライズ密度を切り替える。 表示中の画面にも次フレーム
+overlay のラスタライズ密度を切り替える。 表示中の画面にも次フレーム
 から反映されるので、 品質/負荷の比較にも使える。
 
 - `0` (既定) = **auto**: 最終 present サイズで直接ラスタライズする。 authored
@@ -1471,7 +1483,7 @@ glyphware (`glyphware::layoutBlock`) へ下ろしたのに合わせ、Elements �
   `common/visual/elements/BlockTextBackend.cpp` が glyphware で実装し、
   `EnsureRuntimeInitialized` で `TVPInstallElementsBlockTextBackend()` が登録する。
   **バックエンドが決めるのは「どこで改行するか」「どこまで見せるか」だけ**で、
-  グリフ描画は従来どおり ThorVG (`tvg::Text`) が行う。
+  グリフ描画は通常の文字の描き手 (既定は glyphware のビットマップ) が行う。
 - フォント連鎖は widget のフォント鍵 (`font::file()` = 登録時の storage キー) を
   先頭に、theme families (Latin → CJK → Emoji の並び) を鍵へ引き直して繋ぐ。
   ThorVG の per-codepoint フォールバックと同じ優先順になるので、計測と描画で

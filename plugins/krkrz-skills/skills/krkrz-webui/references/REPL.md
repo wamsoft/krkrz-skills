@@ -158,7 +158,13 @@ System.getTickCount()
 エージェント / 自動テストから krkrz を「外から」操作するための機構 (SDL3 /
 WINVER 両対応)。 入力イベント注入・画面キャプチャ・Elements ダイアログ制御を、
 REPL (対話) または `-replfile` ファイルチャネル (非対話) のどちらからでも使える。
-`KRKRZ_USE_ELEMENTS` + `KRKRZ_USE_REPL` が有効なときに `Agent` クラスが登録される。
+`KRKRZ_USE_REPL` が有効なときに `Agent` クラスが登録される。 Elements なし
+(`KRKRZ_USE_ELEMENTS=OFF`) のビルドでも登録され、 入力注入・`ignoreRealMouse`・
+`text`・`imeStatus`・`captureScreen`・`lastCapture` が使える。 ElementsDialogManager を
+呼ぶダイアログ制御 / 読み上げ系 (`dialogs` / `dialogTree` / `dialogClick` /
+`dialogFocus` / `closeDialog` / `closeAllDialogs` / `a11y*`) は Elements ありのビルドだけ
+(`#ifdef KRKRZ_HAS_ELEMENTS`)。 REPL の `.dlg` / `.dlgclose` / `.a11y*` / `.say` も同様で、
+Elements なしでは «not available» を返す。
 
 ### `Agent` TJS クラス
 

@@ -1049,14 +1049,14 @@ Method
 
 **Return value**
 
-The family name actually registered ( the ThorVG embedded name takes precedence ).
+The family name actually registered ( the embedded name takes precedence ).
 
 **Description**
 
 Registers a font for Elements
 
 Registers a font used by Elements dialogs through krkrz Storages.
-Returns the embedded family name ThorVG read from the file ( an empty string if it
+Returns the embedded family name glyphware read from the file ( an empty string if it
 could not be read ). Scripts can use this return value
 to incorporate the font into a theme or for logging.
 
@@ -1627,6 +1627,11 @@ Sets the base directory for pad_icon
 Sets the base directory for pad_icon ( Kenney input prompts ). dir is a unified storage
 path ( may be inside an XP3 ). It expects xbox/ps/switch/keyboard directories, each with vector/*.svg,
 under it. If left unset, pad_icon shows a gray placeholder.
+
+The engine itself cannot draw SVG. SVG icons are drawn only while a plugin that can draw SVG
+( such as layerExVector ) is loaded. Without one, a pad_icon in screen JSON that omits `use_font`
+is shown with the font version ( the Kenney font in each directory ). A pad_icon that asks for the
+SVG version explicitly ( `"use_font": false` ) shows the placeholder.
 
 ---
 

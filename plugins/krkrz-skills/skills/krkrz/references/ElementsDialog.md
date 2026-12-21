@@ -1059,14 +1059,14 @@ TJS 側で処理する場合は、`"close_on_click"` を指定しない button �
 
 **戻り値**
 
-実際に登録された family 名 ( ThorVG embedded 優先 )。
+実際に登録された family 名 ( embedded 優先 )。
 
 **解説**
 
 Elements 用フォントの登録
 
 Elements ダイアログで使用するフォントを krkrz Storages 経由で登録
-します。ThorVG がファイルから読み取った embedded family 名 ( 取れな
+します。glyphware がファイルから読み取った embedded family 名 ( 取れな
 かった場合は空文字 ) を戻り値として返します。スクリプトはこの戻り値
 を見て theme への組込みやログ表示に利用できます。
 
@@ -1646,6 +1646,12 @@ pad_icon のベースディレクトリを設定する
 pad_icon ( Kenney input prompts ) のベースディレクトリを設定します。dir は統一ストレージ
 パス ( XP3 内でも可 )。配下に xbox/ps/switch/keyboard の各ディレクトリ + vector/*.svg がある
 構成を想定します。未設定のままだと pad_icon は灰色プレースホルダになります。
+
+本体は SVG を描く部品を持ちません。SVG のアイコンは、SVG を描けるプラグイン
+( layerExVector など ) が読み込まれているときだけ描かれます。プラグインが無いときは、
+画面 JSON の pad_icon は `use_font` を省略するとフォント版 ( 各ディレクトリの Kenney の
+フォント ) で出ます。SVG 版を明示 ( `"use_font": false` ) した pad_icon はプレース
+ホルダになります。
 
 ---
 
