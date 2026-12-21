@@ -59,6 +59,7 @@ System クラスは 吉里吉里本体や、吉里吉里が実行されている
 - [padAxisRightTrigger](#padaxisrighttrigger)
 - [padEnabled](#padenabled)
 - [replActive](#replactive)
+- [backKeyAsEscape](#backkeyasescape)
 
 ### メソッド
 
@@ -1259,6 +1260,27 @@ WINVER ビルドでは REPL が起動スクリプトの後に有効になるた�
 
 ---
 
+### backKeyAsEscape
+
+プロパティ \ アクセス: `r/w`
+
+**型**: `Boolean`
+
+**解説**
+
+端末の「戻る」キー ( Android の戻るボタン / 戻るジェスチャ ) をどのキーコードで渡すか
+
+真 ( 既定 ) なら `VK_ESCAPE` として、偽なら `VK_BROWSER_BACK` として [Window.onKeyDown](Window.md#onkeydown) 等に渡します。
+既定のままなら、 ESC で画面を閉じる作りのスクリプトは戻るキーでもそのまま閉じます。
+タイトルでは終了確認を出す等、戻るキーだけ別の挙動にしたい場合は偽にして `VK_BROWSER_BACK` を受け取ってください。
+
+起動オプション `-backkey=escape` / `-backkey=back` でも指定できます ( プロパティへの代入が優先 )。
+戻るキーの無い機種では値を持つだけです。
+
+Android のタッチ操作では、 2 本指タップも ESC として渡ります ( iOS と同じ )。
+
+---
+
 ### terminate
 
 メソッド
@@ -2203,7 +2225,7 @@ XInput のパッド名・ボタン・軸が表示されます )。
 
 `KRKRZ_DRAW_STATS=ON` ビルドかつ MemoryOverlay 表示中、500ms ごとに
 `DrawThreadPool` 利用統計をログに書き出すモードを切り替えます。
-実機 ( Switch 等 ) でリアルタイム表示が速く流れて読めない場合に
+実機でリアルタイム表示が速く流れて読めない場合に
 利用します。OFF ビルドや MemoryOverlay 非表示時に呼んでも実害は
 ありませんが、ログは出力されません。
 
