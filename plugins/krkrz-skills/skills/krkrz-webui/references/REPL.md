@@ -548,6 +548,10 @@ WebServer.registerPanel("mytool", "案件ツール", "/tool/tool.html");
 | `WebServer.active` | サーバ稼働中か |
 | `WebServer.url` | 待受 URL (未稼働なら空文字列) |
 
+ソケットを使う前に明示の初期化が要る機種では、ホスト側が `tTVPApplication::EnsureSocketReady()` を
+上書きする。サーバの起動 (`-replweb` / `start` / `startAt`) の直前にメインスレッドで呼ばれ、false を返すと
+サーバは起動しない (`start` の戻り値も偽)。
+
 ハンドラ呼び出し規約:
 
 ```tjs
