@@ -78,7 +78,7 @@ overlay-modal / navigator フロー / テキスト入力 (WM_CHAR / サロゲー
                        ┌─ iTVPDialogRenderer 実装 ─┐
                        │  SDL3:  SDL_UpdateTexture │
                        │  OGL:   krkrz GLTexture   │
-                       │  Win:   D3D11 DYNAMIC tex │
+                       │  Win:   D3D11 texture     │
                        └────────────────────────────┘
 ```
 
@@ -474,7 +474,7 @@ var r = dlg.showModalFile("ui/launcher.jsonc",
 var cfg = ElementsDialog.getSharedVars();      // %[ "cfg_bgm" => "70", ... ]
 // ロード
 ElementsDialog.clearSharedVars();
-foreach_dict_of(cfg, function(k, v) { ElementsDialog.setSharedVar(k, v); });
+Scripts.foreach(cfg, function(k, v) { ElementsDialog.setSharedVar(k, v); });
 ```
 
 値は**文字列**で出入りする (変数 store の素の型)。 数値として使うなら
@@ -834,8 +834,8 @@ const TVPSDLDialogAPI_v1* api = TVPGetSDLDialogAPI(TVP_SDL_DIALOG_API_VERSION);
 | 実装 | 場所 | 方式 |
 |---|---|---|
 | `tTVPSDLDialogRenderer` | `sdl3/visual/SDLDialogRenderer.cpp` | `SDL_Texture (STREAMING, ARGB8888)` + `SDL_UpdateTexture` + `SDL_RenderTexture` |
-| `tTVPOGLDialogRenderer` | `common/visual/opengl/OGLDialogRenderer.cpp` | krkrz `GLTexture` (PBO 経由 UpdateTexture) + `GLTextureDrawer` straight-alpha 合成。SDL/WIN 両 OGL DrawDevice 共用 |
-| `tTVPD3D11DialogRenderer` | `win32/visual/D3D11DialogRenderer.cpp` | **WINVER (BasicDrawDevice/D3D11)**。CPU staging → DYNAMIC tex (`B8G8R8A8`) → クアッド α 合成。overlay 動画と同じ `tTVPVideoPresenterD3D` ブリッタを layer ごとに流用。Elements の overlay バッファ `0xAARRGGBB` はメモリ上 BGRA で `DXGI_FORMAT_B8G8R8A8_UNORM` と一致するため swizzle 不要 |
+| `tTVPOGLDialogRenderer` | `common/visual/opengl/OGLDialogRenderer.cpp` | krkrz `GLTexture` (転送量で直接転送か PBO かを選ぶ) + `GLTextureDrawer` premultiplied 合成。SDL/WIN 両 OGL DrawDevice 共用 |
+| `tTVPD3D11DialogRenderer` | `win32/visual/D3D11DialogRenderer.cpp` | **WINVER (BasicDrawDevice/D3D11)**。CPU バッファ → `UpdateSubresource` で変わった矩形だけ転送 (`B8G8R8A8`) → クアッド α 合成。overlay 動画と同じ `tTVPVideoPresenterD3D` ブリッタを layer ごとに流用。Elements の overlay バッファ `0xAARRGGBB` はメモリ上 BGRA で `DXGI_FORMAT_B8G8R8A8_UNORM` と一致するため swizzle 不要 |
 
 `AcquireBuffer(layer, w, h)` / `ReleaseBuffer(layer)` / `PresentOverlay(layer, x, y, w, h)` /
 `ReleaseLayer(layer)` + `GetSurfaceSize` / `GetDestRect` の 6 関数。 **`layer` は overlay
@@ -1199,7 +1199,7 @@ class overlay_session {
 
 JSON / JSONC (コメント + 末尾カンマ) 対応。 要素タイプ・属性の全リストは ``external/elements/external/elements_modal/README.md`` ( engine ソースツリー ) を参照。 ダイアログ機構と密接に絡む特殊フィールド:
 
-- **`"size": [w, h]`** (top-level) — ダイアログの希望論理サイズ (上限)。 実際は content の自然サイズにフィット縮小される (上側余白対策、 [project_elements_dialog_size] 系)。
+- **`"size": [w, h]`** (top-level) — ダイアログの希望論理サイズ (上限)。 実際は content の自然サイズにフィット縮小される (上側余白対策)。
 - **`"align"`** + **`"margin"`** (top-level) — overlay 上での配置。 `align` は `"center"` (既定) / `"top"` / `"bottom"` / `"left"` / `"right"` と、 それらの組合せ `"top_left"` / `"top_right"` / `"bottom_left"` / `"bottom_right"` (文字列に `top`/`bottom`/`left`/`right` が含まれるかで縦横独立に判定)。 `margin` は非中央側のサーフェス端からの余白 px (既定 0)。 入力座標の補正 (overlay_session の last_rect) も同じ配置で行われるのでクリック判定はズレない。 全 overlay 経路 (showJson / showFlow / startFlow) で有効。 例: ゲーム画面左上にメニューを出す → `"align": "top_left", "margin": 24`。
 - **`"base"`** (top-level) — 配置 / 拡縮の基準領域。 `"window"` (既定) = ウィンドウ全面 / `"content"` = ゲーム画像の表示領域 (DestRect)。 字幕窓のようにゲーム画像へ追従させたいパネルは `"base": "content"` を指定する (上の「renderScale / 配置」節参照)。 widget 内の `base` (text_area の文字方向) とは別物。
 - **`"font_languages"`** (top-level) — 言語連動フォント置換表 (言語コード → `{map, fallback}`)。 表示言語に応じて widget の `"font"` 指定・theme 既定チェーンの family を差し替える。 `ElementsDialog.fontLanguages` プロパティと同じ表 (上の「フォント / pad アイコンのセットアップ」節参照)。 widget 明示 `"locale"` でパーツ単位の言語固定も可。 設計 = `FontEngine.md` ( krkrz_dev の FontEngine.md ) 「言語連動フォント置換」節。
@@ -1345,8 +1345,8 @@ glyphware (`glyphware::layoutBlock`) へ下ろしたのに合わせ、Elements �
 ### cursor-warp ナビ (`"cursor_warp"`)
 
 `"input": { "cursor_warp": true }` (input_defaults.jsonc で全画面一括可) にすると、
-**キー/パッドでフォーカスが動いたとき実マウスカーソルがフォーカス先へ warp** し、
-カーソルは mcsTempHidden で一時非表示になる (実マウスを動かすと通常復帰)。
+**キー/パッドでフォーカスが動いたとき仮想カーソル位置がフォーカス先へ warp** し、
+実カーソルは動かさずに mcsTempHidden で一時非表示になる (実マウスを動かすと通常復帰)。
 カーソルがフォーカス widget に乗るため、 **hover の見た目 (hilite フレーム /
 hover 演出 / vars_on_focus) がキー操作のフォーカスに自然追従**する。 ホイールや
 トラッククリック等のマウス操作もフォーカス位置が対象になる。
@@ -1365,9 +1365,8 @@ hover 演出 / vars_on_focus) がキー操作のフォーカスに自然追従**
   カーソルが宣言した `initial_focus` を奪わない (hover の見た目は出たまま)。
 - 実装: session が `take_key_focus_move()` でワンショット通知 → manager が
   PaintOverlay 終端で present 変換の逆写像で layer 座標化し
-  `iTVPWindow::SetCursorPos` + `SetMouseCursorState(mcsTempHidden)`。
-  warp が生む合成 mouse move は期待座標一致で判別し、 カーソル再表示させず
-  session へは流す (= hover 更新)。 実マウスの move (座標不一致) で解除。
+  仮想カーソル位置 (`SetVirtualCursorPos`) + `SetMouseCursorState(mcsTempHidden)`。
+  OS のカーソルは動かさない (`VirtualCursor.md` ( krkrz_dev の VirtualCursor.md ))。 実マウスの move で解除。
 
 ### SE フックと擬似 id (`onAction`)
 
@@ -1763,13 +1762,10 @@ getter も `IsHandlerActive(this)` を返す。 ブロッキングモーダル�
 |---|---|---|
 | レイアウト | `vtile_spaced` `htile_spaced`(spacing) / `deck` / `hgrid` `vgrid`(widths) | spaced は spacer で代替可能だが冗長 |
 | 配置 | `margin_left` `margin_top` / `halign` `valign`(align 値) / `fixed_size`(w/h 直指定、 現状は spacer 経由) / `max_size` | 中身に依らずサイズを縛りたいケース |
-| コントロール | `icon_button` / `radio_button`(group) / `slider`(init/min/max) / `text_box`(read_only) | radio group 管理と slider は仕組みが要 |
+| コントロール | `icon_button` | |
 | 装飾 | `pane`(title) (現状 `group` に集約済) / `rbox`(radius) / `frame` | pane と frame は実質 group で代用可 |
 | テキスト | `font_size` `font_color` `font_family` `font_weight` `font_slant` `text_align` / `icon` 名前マップ | label/button の表現力 |
-| 画像 | `image`(path/scale/fit) — krkrz Storage 経由 | 別系統 |
-| 値 API | id ベースの `get_text` / `set_text` / `get_bool` / `set_bool` / `get_value` / `enable` / `select` / `show` / `refresh` | 現状は `OnAction` 一方向のみ |
-| 色形式 | `"#RGB"` `"#RRGGBB"` `"#RRGGBBAA"` / 名前色対応 | 現状は `[r,g,b,a]` 配列のみ |
-| 拡張 | plugin sidecar JSON 自動 scan (UserConfig 拡張) | ブラウザ UI 側で対応済み (`TVPMergeAllPluginCommandDesc`) |
+| 拡張 | plugin sidecar JSON 自動 scan (UserConfig 拡張) | 設定画面 (`-userconf`) で対応済み (`TVPMergeAllPluginCommandDesc`) |
 
 ## 終了処理
 
@@ -1798,5 +1794,5 @@ elements_modal::shutdown();   // 描画とフォントのランタイムを畳�
 ## 残課題
 
 - `selection_menu` でドロップダウン選択後にフォーカスが下のボタンに戻ってしまう (Elements 側)
-- 一部 widget で文字が重なる挙動 (font metrics 起因の可能性、 [feedback_elements_font_init_order] とも関係)
-- DPI 全体仕様再検討 ([project_dialog_dpi_spec_rework] 参照)
+- 一部 widget で文字が重なる挙動 (font metrics 起因の可能性)
+- DPI 全体仕様再検討

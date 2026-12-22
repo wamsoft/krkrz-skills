@@ -296,7 +296,7 @@ GUI (コンソール無し) 起動で `-replweb` 指定時のみ、 loopback バ
 
 ### ブラウザ UI (タブ構成)
 
-`GET /` が返す埋め込みページは **Console / Watch のタブ構成**
+`GET /` が返す埋め込みページは **Console / Watch / Pad のタブ構成**
 (`common/utils/replweb_ui.inc`。 肥大するので `ReplWebServer.cpp` から分離して
 `#include` している。 ビルド構成は変更なし)。
 
@@ -582,7 +582,7 @@ if (typeof global.WebServer != "undefined") {
 ストレージ読込はどちらも `ReplMainQueue::SubmitTask` でメインスレッドに運んで
 実行される (タスクは 1 フレームあたり予算付きで複数件 drain)。 TJS クロージャは
 メインスレッド専用 map に隔離され、 HTTP スレッドは prefix 文字列しか触らない。
-利用例: krkr_threepp プラグインのブラウザ編集 UI (`/ui/` + `/app/` +
+利用例: krkrthreepp プラグインのブラウザ編集 UI (`/ui/` + `/app/` +
 `/api/three/`)。
 
 `WebServer.openBrowser` のブラウザ起動は、 「URL を開く」処理 (`TVPShellExecute`
