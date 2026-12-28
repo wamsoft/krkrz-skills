@@ -32,7 +32,7 @@
 
 **WINVER (x64-windows-win)**: 独立ウィンドウ modal (`showModalJson(json, title, w, h)`) も
 **専用 Win32 ウィンドウ + `overlay_session` + GDI `StretchDIBits` で自前実装** する
-(`common/visual/elements/WinElementsModalRunner.cpp` の `TVPRunElementsModalWindow`)。
+(`plugins/krkrelements/WinElementsModalRunner.cpp` の `TVPRunElementsModalWindow`)。
 SDL の `run_modal` に相当する処理を、 独立 `WNDCLASS` (`TVPElementsModalWindow`) を登録して
 親ゲームウィンドウを `EnableWindow(FALSE)` で無効化 → `overlay_session::start` →
 nested Win32 pump (`PeekMessage`/`TranslateMessage`/`DispatchMessage`、 入力は
@@ -84,9 +84,29 @@ overlay-modal / navigator フロー / テキスト入力 (WM_CHAR / サロゲー
 
 入力インターセプトと PaintOverlay の挿入位置は 1 箇所ずつで完結 (`tTVPDrawDevice` 基底 + 派生 1 行追加)。
 
+## 置き場所と組み込み
+
+本体側の Elements のソースは `plugins/krkrelements/` にまとまっている。`KRKRZ_USE_ELEMENTS=ON` (既定) のとき
+`krkrelements.cmake` が取り込まれ、実行ファイルへ一緒に組み込まれる。OFF では、ソースも画面のライブラリも入らない。
+
+本体のソースはこのフォルダのヘッダも Elements の画面の型も参照しない。フォルダの側が、本体の登録口へ静的変数で名乗り出る。
+
+| 登録するもの | 本体の口 |
+|---|---|
+| クラス `ElementsDialog` / `ElementsPanel` | `tTVPScriptClassEntry` (`common/base/ScriptMgnIntf.h`) |
+| ゲームの窓に重ねて出す画面 | `tTVPDialogOverlayEntry` (`common/visual/DialogOverlay.h`) |
+| `System.inform` / `confirm` / `choice` / `inputString` の画面 (SDL 版) | `tTVPStandardDialogsEntry` (`common/visual/StandardDialogs.h`)。PocketDialog より先に頼まれる |
+| 読み上げのツリー | `iTVPA11yScreens` (`common/visual/A11yService.h`) |
+
+GPU での描画は、描画デバイスの描画アダプタ (`iTVPDialogMeshRenderer`、`common/visual/DialogMeshRenderer.h`) へ
+2D メッシュを渡して行う。描画アダプタも Elements を知らない。
+
+読み上げのツリーの型 (`<elements/support/a11y.hpp>`) だけは、Elements を外したビルドでも本体が使う。
+登録用の変数はどこからも参照されないので、静的ライブラリにすると捨てられる。このため本体のソースとして組む。
+
 ## 中核クラス
 
-### `tTVPElementsDialogManager` (`common/visual/elements/`)
+### `tTVPElementsDialogManager` (`plugins/krkrelements/`)
 
 - シングルトンだが **複数インスタンス同時表示に対応**。 内部は `overlay_session`
   を束ねた **z-order 付きインスタンスリスト** (`std::vector<Instance>`、 先頭=最背面 /
@@ -107,9 +127,11 @@ overlay-modal / navigator フロー / テキスト入力 (WM_CHAR / サロゲー
 - `ActiveHandler()` = 最前面アクティブの `iTVPDialogEventHandler*`。
 - `TakeLastModalResult(handler, action, values)` で、 その handler のインスタンスが
   auto-finish した結果を取得 (`close_on_click` / ブロッキング pump 用、 handler ごと)。
-- `RegisterDialogHost(device, host)` / `UnregisterDialogHost(device)` で DrawDevice ごとの
-  描画アダプタ提供口 (`iTVPDialogRendererHost`) を登録する (renderer は DrawDevice が所有し、
-  manager は host 経由で解決)。 unregister はその device のインスタンスを teardown する。
+- 重ねて出す画面の登録口 (`common/visual/DialogOverlay.h`) に `iTVPDialogOverlay` として
+  登録される。 Window / DrawDevice は manager を直接呼ばず、 登録口を通して入力と描画を渡す。
+  `AttachHost(device, host)` / `DetachHost(device)` で DrawDevice ごとの
+  描画アダプタ提供口 (`iTVPDialogRendererHost`) を受け取る (renderer は DrawDevice が所有し、
+  manager は host 経由で解決)。 detach はその device のインスタンスを teardown する。
   詳細は後述「`iTVPDialogRenderer` と提供口」。
 
 ### `iTVPDialogEventHandler`
@@ -392,7 +414,7 @@ var r = dlg.showModalFile("ui/launcher.jsonc",
   両系統の VK を投げる**。 同じ物理ボタンに両方を割り当てると 1 押しで 2 回
   発火する。 画面 JSON で両系統を併用していると build 時に注意ログが出る。
   系統の詳細は umbrella の `doc/topics/core/gamepad.md`、 VK の振り分けは
-  `common/visual/elements/ElementsInputMap.h` の `RouteVk`。
+  `plugins/krkrelements/ElementsInputMap.h` の `RouteVk`。
 - `ElementsDialog.setPadIconAlias(theme, name, basename)` — pad_icon の
   「論理名 → Kenney basename」の既定表 (a=Enter / b=Esc / dpad=矢印 …) を
   テーマ単位で上書きする。 タイトルの実キー割り当てが既定表と違うとき用。
@@ -813,7 +835,7 @@ OpenGL / SDLDrawDevice / WINVER の 3 経路すべてで同じキーが埋まる
 静的リンクプラグイン (tp_stub ベース) から overlay ダイアログ機構を使うための
 C インタフェース。 tp_stub は本体と別系統の TJS 型定義を持つため本体ヘッダを
 include できない — そこで UTF-8 `char*` + 関数ポインタ + opaque handle に
-落とした ABI を `common/visual/elements/tp_dialog_service.h` に切ってある。
+落とした ABI を `plugins/krkrelements/tp_dialog_service.h` に切ってある。
 
 ```c
 const TVPSDLDialogAPI_v1* api = TVPGetSDLDialogAPI(TVP_SDL_DIALOG_API_VERSION);
@@ -849,8 +871,8 @@ layer ごとに `std::map` で保持する。 `SDL_RenderTexture` 等はテク�
 **提供口の汎用化 (`iTVPDialogRendererHost`)**: renderer は **DrawDevice が所有** し、
 `iTVPDialogRendererHost::GetDialogRenderer()` 経由で貸し出す。 manager は具象 renderer 型を
 知らず host 経由で解決する (overlay 動画の `iTVPVideoPresenterHost` と同じ設計)。 各 DrawDevice
-は ctor / `InitContext` で `RegisterDialogHost(this, this)`、 dtor / `DoneContext` で
-`UnregisterDialogHost(this)`。 さらに TJS 読取専用プロパティ **`dialogRendererHost`** で自身の
+は ctor / `InitContext` で `TVPRegisterDialogHost(this, this)`、 dtor / `DoneContext` で
+`TVPUnregisterDialogHost(this)`。 さらに TJS 読取専用プロパティ **`dialogRendererHost`** で自身の
 host ポインタを `tjs_int64` 公開する (`videoPresenterHost` と同規約)。 `iTVPDialogRenderer` /
 `iTVPDialogRendererHost` と登録 free 関数 `TVPRegisterDialogHost` / `TVPUnregisterDialogHost` は
 **tp_stub 公開済み** (`DialogRenderer.h` の抽出マーカー)。 IF は完全に PF 非依存の POD なので
@@ -860,8 +882,8 @@ overlay ダイアログ描画に参加できる**。
 
 ## 入力ルーティング (krkrz overlay)
 
-DrawDevice / Window の入力ハンドラは `TVP_DIALOG_INTERCEPT` マクロで、 何か 1 つでも
-インスタンスがアクティブ (`IsModalActive()`) なら入力を `Forward*` へ流す。 **`Forward*` は
+DrawDevice / Window の入力ハンドラは `TVP_OVERLAY_INTERCEPT` マクロ (`DialogOverlay.h` の
+`TVPForwardToDialogOverlay`) で、 その窓に出ている画面へ手前から順に `Forward*` で渡す。 **`Forward*` は
 「消費したか (bool)」を返し、 消費した場合だけマクロが `return` してゲーム入力処理を止める。**
 これにより非モーダル UI で、 ダイアログに当たらない入力をゲームへ素通しできる。
 
@@ -1289,7 +1311,7 @@ glyphware (`glyphware::layoutBlock`) へ下ろしたのに合わせ、Elements �
 
 - 経路: elements の注入 I/F `cycfi::elements::block_text_backend`
   (`external/elements/lib/include/elements/support/block_text.hpp`) を本体の
-  `common/visual/elements/BlockTextBackend.cpp` が glyphware で実装し、
+  `plugins/krkrelements/BlockTextBackend.cpp` が glyphware で実装し、
   `EnsureRuntimeInitialized` で `TVPInstallElementsBlockTextBackend()` が登録する。
   **バックエンドが決めるのは「どこで改行するか」「どこまで見せるか」だけ**で、
   グリフ描画は通常の文字の描き手 (既定は glyphware のビットマップ) が行う。
@@ -1402,7 +1424,7 @@ widget id と混同しないよう、 TJS 側 router は `"<se>"` / `"<action>"`
 ## TJS Dictionary レイアウト (showDict / showModalDict)
 
 JSON 文字列の代わりに TJS の Dictionary / Array でレイアウトを直接書ける。
-`common/visual/elements/VariantJsonUtil.cpp` の `TVPVariantToJsonUtf8()` が
+`plugins/krkrelements/VariantJsonUtil.cpp` の `TVPVariantToJsonUtf8()` が
 Dictionary → JSON テキストに変換して既存の JSON 経路へそのまま流す
 (elements_modal 側の入口は JSON のまま)。
 
@@ -1569,10 +1591,10 @@ elements の canvas は ARGB8888
 
 | ファイル | 中身 |
 |---|---|
-| `common/visual/elements/ElementsLayerPanel.{h,cpp}` | パネル本体 + プロセス全体の fan-out 用 registry |
-| `common/visual/elements/PanelIntf.{h,cpp}` | TJS `ElementsPanel` クラス |
-| `common/visual/elements/ElementsSessionBuild.{h,cpp}` | 画面 JSON → `overlay_session` の組み立て (overlay と共用) |
-| `common/visual/elements/ElementsInputMap.h` | VK / マウス → cycfi 中立入力型 (overlay と共用) |
+| `plugins/krkrelements/ElementsLayerPanel.{h,cpp}` | パネル本体 + プロセス全体の fan-out 用 registry |
+| `plugins/krkrelements/PanelIntf.{h,cpp}` | TJS `ElementsPanel` クラス |
+| `plugins/krkrelements/ElementsSessionBuild.{h,cpp}` | 画面 JSON → `overlay_session` の組み立て (overlay と共用) |
+| `plugins/krkrelements/ElementsInputMap.h` | VK / マウス → cycfi 中立入力型 (overlay と共用) |
 
 ## TJS ElementsDialog の使い分け
 
@@ -1620,7 +1642,7 @@ empty)」 と 「デコード失敗 (バイト数 + 拡張子付き)」 を区�
 未処理のスクリプト例外を表示している間など、 システムイベントが止まっている
 (`System.eventDisabled` 相当) ときに overlay のモーダルを開くと、 通常のイベント配送では
 ウィンドウ更新も入力も届かず、 ダイアログが描かれないまま / 操作できないまま入力待ちになる。
-SDL のモーダルループ (`sdl3/visual/SDLElementsModalRunner.cpp`) は、 停止中に限り
+SDL のモーダルループ (`plugins/krkrelements/SDLElementsModalRunner.cpp`) は、 停止中に限り
 **入力イベント (`TVPDeliverInputEvents`) とウィンドウ更新 (`TVPDeliverWindowUpdateEvents`) だけ**を
 自分で配送する (スクリプトのイベントやタイマーは止めたまま)。 パッドだけで操作する機種
 (コンソール機) ではこれが無いとエラーダイアログを閉じられない。

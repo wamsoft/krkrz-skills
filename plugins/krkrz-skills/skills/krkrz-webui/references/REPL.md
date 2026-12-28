@@ -160,11 +160,12 @@ WINVER 両対応)。 入力イベント注入・画面キャプチャ・Elements
 REPL (対話) または `-replfile` ファイルチャネル (非対話) のどちらからでも使える。
 `KRKRZ_USE_REPL` が有効なときに `Agent` クラスが登録される。 Elements なし
 (`KRKRZ_USE_ELEMENTS=OFF`) のビルドでも登録され、 入力注入・`ignoreRealMouse`・
-`text`・`imeStatus`・`captureScreen`・`lastCapture` が使える。 ElementsDialogManager を
-呼ぶダイアログ制御 / 読み上げ系 (`dialogs` / `dialogTree` / `dialogClick` /
-`dialogFocus` / `closeDialog` / `closeAllDialogs` / `a11y*`) は Elements ありのビルドだけ
-(`#ifdef KRKRZ_HAS_ELEMENTS`)。 REPL の `.dlg` / `.dlgclose` / `.a11y*` / `.say` も同様で、
-Elements なしでは «not available» を返す。
+`text`・`imeStatus`・`captureScreen`・`lastCapture` が使える。 ダイアログ制御
+(`dialogs` / `dialogTree` / `dialogClick` / `dialogFocus` / `closeDialog` /
+`closeAllDialogs`、 REPL の `.dlg` / `.dlgclose`) は `ElementsDialog` と `PocketDialog` の
+どちらの画面にも効く。 `dialogs` は奥から順に並び、 `PocketDialog` の画面は最後に来る。
+読み上げ系 (`a11y*` / `.a11y*` / `.say`) は、 Elements なしでは `KRKRZ_USE_A11Y` が
+ON のときだけ使える (OFF では «not available»)。
 
 ### `Agent` TJS クラス
 
@@ -184,7 +185,7 @@ Elements ダイアログにも届く (DrawDevice / Window の dialog intercept �
 | `Agent.dialogs()` | アクティブダイアログ記述の配列 `%[index, modal, active, screen, focused, x, y, w, h]` |
 | `Agent.dialogTree(index)` | ダイアログ内の id 付き widget 一覧 `%[id, type, value]` (UI ツリー dump)。 どの widget が居るか・現在値を観測でき、 id 指定操作と組で使う |
 | `Agent.closeDialog() / closeAllDialogs()` | 最前面 / 全ダイアログを閉じる |
-| `Agent.a11yTree()` | 読み上げツリー (JSON 文字列) `{"dialogs":[…],"game":…}`。 ダイアログと、 ゲーム本体の slot (`setGameA11y` / `a11yLayers`) を含む。 スクリーンリーダーが繋がっていなくても取れる |
+| `Agent.a11yTree()` | 読み上げツリー (JSON 文字列) `{"dialogs":[…],"game":…,"pocket":…}`。 `pocket` は `PocketDialog` や `System.confirm` などの画面 (出ていなければ null。 Elements なしではここだけ)。 ダイアログと、 ゲーム本体の slot (`setGameA11y` / `a11yLayers`) を含む。 スクリーンリーダーが繋がっていなくても取れる |
 | `Agent.a11yLog([since])` | 読み上げログ `%[lines, next]`。 REPL 起動中だけ溜まる (`[focus]` / `[value]` / `[state]` / `[polite]` …) |
 | `Agent.a11yAction(node, action [, arg])` | スクリーンリーダーと同じ経路で操作する (キー合成ではない)。 node は `a11yTree` の id |
 | `Agent.dialogClick(index, id)` | 指定ダイアログの widget を **id で起動** (座標不要)。 focus を即時適用してから Enter (button=click / checkbox=toggle)。 内部は `overlay_session::activate_by_id` |

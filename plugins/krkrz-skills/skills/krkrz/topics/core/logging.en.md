@@ -1,5 +1,5 @@
 ---
-source_hash: ea8ab1ece292
+source_hash: 8e809704c76d
 ---
 
 # Logging
@@ -46,6 +46,7 @@ krkrz64 -loglevel=debug data/
 | Option | Function |
 |---|---|
 | `-loglevel=<level>` | Set the log level at run time |
+| `-consolelog=no` | Do not write the engine log to the console |
 | `-debug=yes` | Debug mode ( enables debugging aids ) |
 | `-forcelog=yes` | Always write the console log to a file |
 | `-logerror=yes` | Write the log to a file on error |
