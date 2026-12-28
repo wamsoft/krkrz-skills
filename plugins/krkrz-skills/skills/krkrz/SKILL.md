@@ -1,6 +1,6 @@
 ---
 name: krkrz
-description: 吉里吉里Z (kirikiri Z) 本体クラス API のリファレンス。TJS2 で吉里吉里Z 上のスクリプトを書く、レビューする、デバッグするときに使う。Layer / Window / Bitmap / System / Storages / Font / Plugins / Timer / Debug / AsyncTrigger / Scripts / BinaryStream / Matrix32 / Matrix44 / Rect / ImageFunction のコア API、サウンド系 (WaveSoundBuffer / SoundBuffer / VideoOverlay)、DrawDevice (BasicDrawDevice / SDLDrawDevice / OGLDrawDevice / GPUDrawDevice / NullDrawDevice)、OpenGL 描画系 (Canvas / Texture / ShaderProgram / Offscreen / VertexBinder / VertexBuffer)、および主要プラグイン提供クラス (HttpRequest / GdiPlus.* / WIN32Dialog / CSVParser / LineParser / Process / Pad / MenuItem / Unzip / Zip / PSD / SimpleHTTPServer) を網羅。**呼び出されたら必ず「共通パターン」と「クロスカッティング概念」を確認し、必要な詳細クラスは references/*.md を Read しに行くこと。** TJS2 言語そのものや組み込みクラス (Array / Dictionary / Math 等) は別 skill (`tjs2`) を参照。エンジン内部構造 (C++ 実装、レンダリングパイプライン詳細) は対象外。
+description: 吉里吉里Z (kirikiri Z) 本体クラス API のリファレンス。TJS2 で吉里吉里Z 上のスクリプトを書く、レビューする、デバッグするときに使う。Layer / Window / Bitmap / System / Storages / Font / Plugins / Timer / Debug / AsyncTrigger / Scripts / BinaryStream / Matrix32 / Matrix44 / Rect / ImageFunction のコア API、サウンド系 (WaveSoundBuffer / SoundBuffer / VideoOverlay)、DrawDevice (BasicDrawDevice / SDLDrawDevice / OGLDrawDevice / GPUDrawDevice / NullDrawDevice)、OpenGL 描画系 (Canvas / Texture / ShaderProgram / Offscreen / VertexBinder / VertexBuffer)、および主要プラグイン提供クラス (HttpRequest / GdiPlus.* / WIN32Dialog / CSVParser / LineParser / Process / Pad / MenuItem / Unzip / Zip / PSD / SimpleHTTPServer / LivLivPlayer)、定義から作る入力画面 PocketDialog を網羅。**呼び出されたら必ず「共通パターン」と「クロスカッティング概念」を確認し、必要な詳細クラスは references/*.md を Read しに行くこと。** TJS2 言語そのものや組み込みクラス (Array / Dictionary / Math 等) は別 skill (`tjs2`) を参照。エンジン内部構造 (C++ 実装、レンダリングパイプライン詳細) は対象外。
 ---
 > **配布版メモ** — このスキルは krkrz_dev から組み立てられた自己完結版です。
 > 深掘り用のリファレンスは `references/` に同梱済みで、そのまま Read できます。
@@ -118,6 +118,15 @@ description: 吉里吉里Z (kirikiri Z) 本体クラス API のリファレン�
 | [ImageFunction](references/ImageFunction.md) | 画像変換ユーティリティ |
 | [PreRenderedFontImage](references/PreRenderedFontImage.md) | 事前レンダリングフォント (tftSave plugin 提供) |
 
+### 画面 UI (定義から作るダイアログ)
+
+| クラス | 役割 |
+|---|---|
+| [PocketDialog](references/PocketDialog.md) | ゲームの画面に重ねるモーダルの入力画面 (設定 / 名前の入力 / 一覧からの選択など)。Dictionary で定義して `showModalDict`。部品と属性は `guide/PocketDialog.md`。Elements 無しのビルドでも使える (`KRKRZ_USE_POCKETDIALOG`: デスクトップは既定で有効、iOS / Android は Elements を外したときだけ既定で有効)。使えるかは `typeof global.PocketDialog != "undefined"` で判定 |
+| [ElementsDialog](references/ElementsDialog.md) / [ElementsPanel](references/ElementsPanel.md) | 見た目を作り込む画面、非モーダル、複数画面のフロー、常駐メニュー (`KRKRZ_USE_ELEMENTS`)。作り方は skill `elements` |
+
+文を見せる / はい・いいえ / ボタンから選ぶ / 1 行入力だけなら `System.inform` / `confirm` / `choice` / `inputString` で足りる。
+
 ### DrawDevice
 
 | クラス | プラットフォーム |
@@ -184,6 +193,7 @@ description: 吉里吉里Z (kirikiri Z) 本体クラス API のリファレン�
 | [Unzip](references/Unzip.md) / [Zip](references/Zip.md) | minizip | ZIP I/O |
 | [PSD](references/PSD.md) | psdfile | PSD ファイル読込 |
 | [SimpleHTTPServer](references/SimpleHTTPServer.md) | httpserv | 簡易 HTTP サーバ |
+| [LivLivPlayer](references/LivLivPlayer.md) | krkrlivliv | LivLiv 形式の 2.5D キャラクター (`model.json` / `.livliv`) を動かして `Canvas` に描く |
 
 ### 主要ユーティリティプラグイン (Scripts / Array / Dictionary 拡張)
 
@@ -276,7 +286,7 @@ var tex = new Texture(window, "image.png");
 
 ## 関連ドキュメント
 
-- ガイド (概念解説): `guide/EventSystem.md`, `guide/StorageSystem.md`, `guide/GraphicSystem.md`, `guide/SoundSystem.md`, `guide/CommandLine.md`
+- ガイド (概念解説): `guide/EventSystem.md`, `guide/StorageSystem.md`, `guide/GraphicSystem.md`, `guide/SoundSystem.md`, `guide/CommandLine.md`, `guide/PocketDialog.md` (入力画面の定義)
 - 読み上げ (スクリーンリーダー): `guide/Accessibility.md`。Windows / macOS / Linux / iOS (VoiceOver) / Android (TalkBack) で既定 ON (`KRKRZ_USE_A11Y`)。Layer に描いた UI は `ElementsDialog.setGameA11y` (ノード表を渡す) か `ElementsDialog.a11yLayers = true` (フォーカス連鎖の Layer を自動で載せる。Layer に `a11yName` / `a11yRole` / `a11yHidden` / `onA11yAction` などを生やして補う — 一覧は `references/Layer.md` のクラス説明)。任意の文は `ElementsDialog.announce`
 - 周辺情報: `topics/core/*.md` (gamepad〔刻印/位置 2 系統・padStyle〕, viewport, engine_setting, memory_observation, low_memory, draw_stats, pad_overlay, repl, logging, anti_cracking)
 - TJS2 言語本体は別 skill (`tjs2`)
