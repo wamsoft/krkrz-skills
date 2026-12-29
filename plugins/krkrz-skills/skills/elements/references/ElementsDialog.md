@@ -104,6 +104,34 @@ GPU での描画は、描画デバイスの描画アダプタ (`iTVPDialogMeshRe
 読み上げのツリーの型 (`<elements/support/a11y.hpp>`) だけは、Elements を外したビルドでも本体が使う。
 登録用の変数はどこからも参照されないので、静的ライブラリにすると捨てられる。このため本体のソースとして組む。
 
+### DLL にする (`KRKRZ_ELEMENTS_PLUGIN`)
+
+`-DKRKRZ_USE_ELEMENTS=OFF -DKRKRZ_ELEMENTS_PLUGIN=ON` で組むと、同じソースが `krkrelements.dll` になる (Windows の SDL 版と WINVER)。
+DLL は exe 隣の `plugin64/` (`plugin/`) に出て、`make install` でも入る。要る作品だけが同梱して読み込む。
+
+```tjs
+Plugins.link("krkrelements.dll");   // ElementsDialog / ElementsPanel が使えるようになる
+```
+
+- クラスの API・画面 JSON・見た目・読み上げは、組み込んだときと同じ
+- 読み込むまでは `KRKRZ_USE_ELEMENTS=OFF` の本体と同じ動き (`System.confirm` などは PocketDialog の画面か OS の画面)
+- **DLL は同じ版・同じ種類の本体専用**。本体の内側の口 (`common/visual/ElementsHost.h`) を使うためで、版番号
+  (`TVP_ELEMENTS_HOST_VERSION`) か種類 (SDL 版 / WINVER) が違うと、`Plugins.link` が失敗する。本体と DLL は同じビルドのものを組で配ること
+- `ElementsDialog` / `ElementsPanel` のインスタンスが残っている間は `Plugins.unlink` できない (偽を返す)。`invalidate` しただけでは
+  足りず、変数からも外す
+- 静的リンクのプラグイン向けの C の口 (`TVPGetSDLDialogAPI`) は DLL からは出ない
+
+| ファイル | 役割 |
+|---|---|
+| `common/visual/ElementsHost.{h,cpp}` | 本体の口。`KRKRZ_ELEMENTS_PLUGIN=ON` の本体だけが公開する。数値・ポインタ・`ttstr`・仮想関数だけを渡し、STL の型は渡さない |
+| `common/visual/A11yWire.h` | 読み上げのツリーをバイト列にする形。両側が使う |
+| `plugins/krkrelements/dll/PluginCompat.h` | DLL 側で本体のヘッダの代わりになるもの (`tp_stub` + 本体の口への転送)。`dll/CMakeLists.txt` が本体と同じ名前のヘッダをこれへ向ける |
+| `plugins/krkrelements/dll/PluginMain.cpp` | 読み込みと取り外し、フォント。フォントのバイト列は本体のものを共有し、glyphware の face は DLL の側で開く |
+
+`plugins/krkrelements/` のソースで本体の関数を新しく使うときは、`tp_stub` に無ければ `ElementsHost.h` に口を足して
+`PluginCompat.h` で同じ名前に見せる。`ElementsHost.h` と、DLL が実装する `DialogOverlay.h` / `StandardDialogs.h` /
+`DialogMeshRenderer.h` の仮想関数を変えたら、版番号を上げる。
+
 ## 中核クラス
 
 ### `tTVPElementsDialogManager` (`plugins/krkrelements/`)
