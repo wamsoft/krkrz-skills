@@ -1,5 +1,5 @@
 ---
-source_hash: 40cece7aac7a
+source_hash: bd054054348b
 ---
 
 # PocketDialog screen definitions
@@ -13,16 +13,14 @@ Choose between it and [ElementsDialog](ElementsDialog.md) as follows.
 | | PocketDialog | ElementsDialog |
 |---|---|---|
 | Suited to | Input screens of a fixed form, such as settings, entering a name, or choosing from a list | Screens that match the look of the game, multi-screen flows, resident menus |
-| Required build option | `KRKRZ_USE_POCKETDIALOG` (enabled by default on desktop, and on iOS / Android builds without Elements) | `KRKRZ_USE_ELEMENTS` |
+| Required build option | Available as standard (`KRKRZ_USE_POCKETDIALOG`) | On desktop, load the plugin `krkrelements.dll`. Elsewhere, build with `KRKRZ_USE_ELEMENTS` enabled |
 | Display | Modal only | Modal / non-modal |
 | Definition | Dictionary | JSON / JSONC / Dictionary |
 | Appearance | Fixed (two kinds: light and dark) | Can be changed with images and styles |
 
 If you only need to show a message, [System.inform](../references/System.md#inform) is enough. If you only need to ask "Yes / No", [System.confirm](../references/System.md#confirm) is enough; to have the user pick one of several buttons, use [System.choice](../references/System.md#choice); to have the user enter one line of text, use [System.inputString](../references/System.md#inputstring).
 
-On consoles, and on Android and iOS builds that include Elements, `KRKRZ_USE_POCKETDIALOG` is disabled by default. Enable it at build time to use this class.
-
-In builds without Elements (`KRKRZ_USE_ELEMENTS=OFF`), the screens of `System.inform` (except in the native Windows build), `System.confirm`, `System.choice`, and `System.inputString` are also shown on top of the game screen in the PocketDialog style.
+The screens of `System.inform` (except in the native Windows build), `System.confirm`, `System.choice`, and `System.inputString` are also shown on top of the game screen in the PocketDialog style. If your game uses Elements and you want these screens to match, the startup option `-stddialog=elements` switches them to Elements.
 
 ## Basic form
 
@@ -72,6 +70,7 @@ if(r !== void && r.action == "ok") {
 | `size` | The upper limit as `[width, height]`. 0 means unspecified |
 | `dark` | True for dark colors |
 | `background` | `[red, green, blue]`. Used only to decide between light and dark colors. `dark` takes precedence if present |
+| `halign` | The horizontal position: `"left"` / `"right"`. Centered if omitted |
 | `valign` | The vertical position: `"top"` / `"bottom"`. Centered if omitted |
 | `dim` | False to keep the game screen behind from being darkened. Use it when the user adjusts something while watching the screen |
 
@@ -185,3 +184,4 @@ The available keys are `label` (name) / `description` (supplement) / `role` (kin
 - [PocketDialog](../references/PocketDialog.md) — class reference
 - [System.confirm](../references/System.md#confirm) / [System.choice](../references/System.md#choice) / [System.inputString](../references/System.md#inputstring) — prompts of a fixed form
 - [Dialogs](ElementsDialog.md) — ElementsDialog
+- Samples you can run: `pocket_gallery` ( krkrz_dev の demos.md ) / `pocket_settings` ( krkrz_dev の demos.md )

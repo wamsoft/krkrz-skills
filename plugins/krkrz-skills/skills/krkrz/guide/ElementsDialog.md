@@ -380,9 +380,11 @@ ElementsDialog.registerFont("MyFont-Medium", "fonts/MyFont-VF.ttf#wght=500");   
 
 ## ビルド構成
 
-ダイアログ機能は `KRKRZ_USE_ELEMENTS=ON` ( デフォルト ) でビルドされたエンジンで利用できます。SDL3 ビルドと WINVER ( Windows ネイティブ / D3D11 ) ビルドの両方に対応します。`KRKRZ_USE_ELEMENTS=OFF` でビルドした場合は [ElementsDialog](../references/ElementsDialog.md) / [ElementsPanel](../references/ElementsPanel.md) クラスは登録されず、ダイアログ関連のコードはリンクから除外されて実行ファイルサイズが削減されます。その場合も、決まった形の入力画面であれば [PocketDialog](PocketDialog.md) で表示できます。
+吉里吉里Z の標準の入力画面は [PocketDialog](PocketDialog.md) です。ゲームの見た目に合わせて画面を作り込みたいときに、Elements を足して使います。
 
-Windows では、実行ファイルに組み込む代わりにプラグイン ( `krkrelements.dll` ) にすることもできます。`KRKRZ_USE_ELEMENTS=OFF` と `KRKRZ_ELEMENTS_PLUGIN=ON` を指定してビルドし、使う作品だけが DLL を同梱して読み込みます。
+デスクトップ ( Windows / Linux / macOS ) の本体には Elements は組み込まれていませんが、プラグイン `krkrelements.dll` ( Linux は `libkrkrelements.so`、macOS は `libkrkrelements.dylib` ) を同梱して読み込めば、[ElementsDialog](../references/ElementsDialog.md) / [ElementsPanel](../references/ElementsPanel.md) クラスが使えるようになります。SDL3 ビルドと WINVER ( Windows ネイティブ / D3D11 ) ビルドの両方に対応します。
+
+置くだけでは読み込まれません。起動スクリプトの始めのほうでリンクします。スクリプトに書く名前はどの OS でも同じです。
 
 ```tjs
 Plugins.link("krkrelements.dll");
@@ -416,3 +418,4 @@ Plugins.link("krkrelements.dll");
 - [ElementsDialog.registerImage](../references/ElementsDialog.md#registerimage) / [registerLayerImage](../references/ElementsDialog.md#registerlayerimage) / [unregisterImage](../references/ElementsDialog.md#unregisterimage) / [clearImages](../references/ElementsDialog.md#clearimages) — 実行時画像 ( `mem://`。registerLayerImage は Layer の画素をそのまま登録 )
 - [ElementsDialog.setAtlasImage](../references/ElementsDialog.md#setatlasimage) / [swappableAtlases](../references/ElementsDialog.md#swappableatlases) — 差し替え可能アトラス
 - [ElementsDialog.language](../references/ElementsDialog.md#language) / [fontLanguages](../references/ElementsDialog.md#fontlanguages) — i18n ( 表示言語と言語連動フォント置換 )
+- 動くサンプル: `elements_gallery` ( krkrz_dev の demos.md ) / `elements_panel` ( krkrz_dev の demos.md ) / `elements_flow` ( krkrz_dev の demos.md )

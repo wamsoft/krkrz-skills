@@ -86,8 +86,17 @@ overlay-modal / navigator フロー / テキスト入力 (WM_CHAR / サロゲー
 
 ## 置き場所と組み込み
 
-本体側の Elements のソースは `plugins/krkrelements/` にまとまっている。`KRKRZ_USE_ELEMENTS=ON` (既定) のとき
-`krkrelements.cmake` が取り込まれ、実行ファイルへ一緒に組み込まれる。OFF では、ソースも画面のライブラリも入らない。
+標準の画面は PocketJS (`PocketDialog.md` ( krkrz_dev の PocketDialog.md )) で、Elements は凝った画面を作る作品が足して使う。
+
+| 機種 | 既定 | Elements を使うには |
+|---|---|---|
+| デスクトップ (Windows / Linux / macOS) | 組み込まない。プラグインを受ける口は常に開いている | プラグイン `krkrelements` を同梱して `Plugins.link("krkrelements.dll")`。または `-DKRKRZ_USE_ELEMENTS=ON` で組み込む |
+| それ以外 (家庭用機・スマートフォン・Web) | 組み込まない | `-DKRKRZ_USE_ELEMENTS=ON` で組み込む。外枠のリポジトリが指定していればそれに従う |
+
+以前に構成したビルドフォルダには前の値が残る。既定に戻すには `-UKRKRZ_USE_ELEMENTS` を 1 度付けて構成し直す。
+
+本体側の Elements のソースは `plugins/krkrelements/` にまとまっている。`KRKRZ_USE_ELEMENTS=ON` なら
+実行ファイルへ組み込まれ、OFF では、実行ファイルにソースも画面のライブラリも入らない。
 
 本体のソースはこのフォルダのヘッダも Elements の画面の型も参照しない。フォルダの側が、本体の登録口へ静的変数で名乗り出る。
 
@@ -95,7 +104,7 @@ overlay-modal / navigator フロー / テキスト入力 (WM_CHAR / サロゲー
 |---|---|
 | クラス `ElementsDialog` / `ElementsPanel` | `tTVPScriptClassEntry` (`common/base/ScriptMgnIntf.h`) |
 | ゲームの窓に重ねて出す画面 | `tTVPDialogOverlayEntry` (`common/visual/DialogOverlay.h`) |
-| `System.inform` / `confirm` / `choice` / `inputString` の画面 (SDL 版) | `tTVPStandardDialogsEntry` (`common/visual/StandardDialogs.h`)。PocketDialog より先に頼まれる |
+| `System.inform` / `confirm` / `choice` / `inputString` の画面 (WINVER の `inform` を除く) | `tTVPStandardDialogsEntry` (`common/visual/StandardDialogs.h`)。先に頼まれるのは PocketDialog で、起動時オプション `-stddialog=elements` のときだけ Elements が先になる |
 | 読み上げのツリー | `iTVPA11yScreens` (`common/visual/A11yService.h`) |
 
 GPU での描画は、描画デバイスの描画アダプタ (`iTVPDialogMeshRenderer`、`common/visual/DialogMeshRenderer.h`) へ
@@ -104,17 +113,19 @@ GPU での描画は、描画デバイスの描画アダプタ (`iTVPDialogMeshRe
 読み上げのツリーの型 (`<elements/support/a11y.hpp>`) だけは、Elements を外したビルドでも本体が使う。
 登録用の変数はどこからも参照されないので、静的ライブラリにすると捨てられる。このため本体のソースとして組む。
 
-### DLL にする (`KRKRZ_ELEMENTS_PLUGIN`)
+### プラグイン (`KRKRZ_ELEMENTS_PLUGIN`)
 
-`-DKRKRZ_USE_ELEMENTS=OFF -DKRKRZ_ELEMENTS_PLUGIN=ON` で組むと、同じソースが `krkrelements.dll` になる (Windows の SDL 版と WINVER)。
+デスクトップでは、同じソースから `krkrelements.dll` (Linux は `libkrkrelements.so`、macOS は `libkrkrelements.dylib`) も一緒に作る。
+`-DKRKRZ_ELEMENTS_PLUGIN=OFF` で作るのをやめても、本体の受ける口は残る。
 DLL は exe 隣の `plugin64/` (`plugin/`) に出て、`make install` でも入る。要る作品だけが同梱して読み込む。
+置くだけでは読み込まれない。スクリプトからの `Plugins.link` が要る。
 
 ```tjs
 Plugins.link("krkrelements.dll");   // ElementsDialog / ElementsPanel が使えるようになる
 ```
 
 - クラスの API・画面 JSON・見た目・読み上げは、組み込んだときと同じ
-- 読み込むまでは `KRKRZ_USE_ELEMENTS=OFF` の本体と同じ動き (`System.confirm` などは PocketDialog の画面か OS の画面)
+- 読み込むまでは Elements の無い本体と同じ動き (`System.confirm` などは PocketDialog の画面か OS の画面)
 - **DLL は同じ版・同じ種類の本体専用**。本体の内側の口 (`common/visual/ElementsHost.h`) を使うためで、版番号
   (`TVP_ELEMENTS_HOST_VERSION`) か種類 (SDL 版 / WINVER) が違うと、`Plugins.link` が失敗する。本体と DLL は同じビルドのものを組で配ること
 - `ElementsDialog` / `ElementsPanel` のインスタンスが残っている間は `Plugins.unlink` できない (偽を返す)。`invalidate` しただけでは
@@ -123,7 +134,7 @@ Plugins.link("krkrelements.dll");   // ElementsDialog / ElementsPanel が使え�
 
 | ファイル | 役割 |
 |---|---|
-| `common/visual/ElementsHost.{h,cpp}` | 本体の口。`KRKRZ_ELEMENTS_PLUGIN=ON` の本体だけが公開する。数値・ポインタ・`ttstr`・仮想関数だけを渡し、STL の型は渡さない |
+| `common/visual/ElementsHost.{h,cpp}` | 本体の口。デスクトップで Elements を組み込んでいない本体が公開する。数値・ポインタ・`ttstr`・仮想関数だけを渡し、STL の型は渡さない |
 | `common/visual/A11yWire.h` | 読み上げのツリーをバイト列にする形。両側が使う |
 | `plugins/krkrelements/dll/PluginCompat.h` | DLL 側で本体のヘッダの代わりになるもの (`tp_stub` + 本体の口への転送)。`dll/CMakeLists.txt` が本体と同じ名前のヘッダをこれへ向ける |
 | `plugins/krkrelements/dll/PluginMain.cpp` | 読み込みと取り外し、フォント。フォントのバイト列は本体のものを共有し、glyphware の face は DLL の側で開く |

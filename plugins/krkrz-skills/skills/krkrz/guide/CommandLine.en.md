@@ -1,5 +1,5 @@
 ---
-source_hash: 7abe6dd0b256
+source_hash: 73043c450ec7
 ---
 
 # Command-Line Options
@@ -142,7 +142,7 @@ The following options invoke only specific features of Kirikiri.
   
   Because the Kirikiri engine is a GUI application, simply running the Kirikiri executable with -printdatapath from the command prompt displays nothing. Use a pipe or redirection to capture the output.
 
-  Available in both the WINVER and SDL builds. The data storage folder is not created. Even if started without a project, the folder selection dialog is not shown. In the SDL build, the startup information log is written to the same standard output first, so take the data storage location from the last line of the output.
+  Available in both the WINVER and SDL builds. The data storage folder is not created. Even if started without a project, the folder selection dialog is not shown. If you turn on the engine log with `-consolelog`, the log is written to the same standard output as well.
 - **-**license** (print the bundled licenses)**  
   Prints the license information held by the engine, plugins, and project data to standard output, and exits.
 
@@ -156,7 +156,7 @@ The following options invoke only specific features of Kirikiri.
 
   Even if started without a project, the folder selection dialog is not shown (the license information is printed and the engine exits). If you start with a project, the entries in that project's `licenses` folder are also listed.
 
-  As with -printdatapath, because the Kirikiri engine is a GUI application, simply running it from the command prompt displays nothing. Use a pipe or redirection to capture the output. Note that the startup information log goes to the same standard output, so extract the license information part when processing it by machine.
+  As with -printdatapath, because the Kirikiri engine is a GUI application, simply running it from the command prompt displays nothing. Use a pipe or redirection to capture the output. If you turn on the engine log with `-consolelog`, the log is written to the same standard output as well.
 - **-**startup** (specify the startup script)**  
   Specifies the name of the script file to execute first.
   
@@ -431,7 +431,7 @@ A mechanism that **adds gain (volume) in dB** when decoding compressed audio. It
   - **primary**  
     Specifies the primary display.
   - **list**  
-    Only writes the list of displays to the log and does not select a display (`?` / `help` do the same). Use it to look up numbers and names.
+    Only writes the list of displays to the log and does not select a display (`?` / `help` do the same). Use it to look up numbers and names. To see it in the terminal, also add `-consolelog=info`.
 
   If no display matches, a warning and the list are written to the log, and the behavior is the same as when nothing is specified.
 
@@ -445,7 +445,13 @@ A mechanism that **adds gain (volume) in dB** when decoding compressed audio. It
   
   The value is **'no' (do not use)** or **'yes' (use)**; if this option is not specified, 'no' is assumed.
   
-  With 'no', the prompts are shown on top of the game screen. The dialogs of the OS are still used while the game screen is not displayed yet, while another window is being operated, and so on. SDL3 builds have no OS dialog for text input, however, so there `System.inputString` shows nothing and returns void instead. SDL3 builds with Elements use the Elements screens, and this option has no effect there.
+  With 'no', the prompts are shown on top of the game screen. The dialogs of the OS are still used while the game screen is not displayed yet, while another window is being operated, and so on. SDL3 builds have no OS dialog for text input, however, so there `System.inputString` shows nothing and returns void instead.
+- **-**stddialog** (style of the standard prompts)**  
+  Selects whether the screens of `System.inform` / `System.confirm` / `System.choice` / `System.inputString` are shown with [PocketDialog](../references/PocketDialog.md) or with [Elements](../references/ElementsDialog.md).
+  
+  The value is **'pocket' (PocketDialog)** or **'elements' (Elements)**; if this option is not specified, 'pocket' is assumed.
+  
+  'elements' takes effect in builds that include Elements, or after the plugin `krkrelements.dll` is loaded. When Elements is not available, the PocketDialog screens are used. In the WINVER build, `System.inform` is always the message box of the OS regardless of this option. `-osdialog=yes` takes precedence over this option.
 - **-**maximizebox** (enable/disable the window maximize button / SDL3 build on Windows only)**  
   Sets whether to show the maximize button in the title bar.
 
@@ -728,13 +734,15 @@ The Kirikiri engine detects MMX / SSE to SSE4.2 / AVX / AVX2 / FMA3 (x86) and NE
   
   If not specified, the default is `warning` for `MASTER` builds, `info` for other Release builds, and `debug` for Debug builds. Use it to temporarily collect detailed logs from a distributed binary.
 - **-**consolelog** (log output to the console)**  
-  Sets whether to write the engine log to the console (standard output). Use it when you call tools written in TJS from make and the like, and do not want the engine log mixed into the tool's output.
+  Sets the lowest severity of the engine log written to the console (standard output). The same setting applies to the log shown in the REPL ( `-repl` ) terminal.
   
-  The value is **'yes' (output)** or **'no' (do not output)**; if this option is not specified, 'yes' is assumed.
+  The value is one of **'off' (do not output)**, **'error' (errors only)**, **'warn' (warnings and above)**, **'info' (up to normal log)**, **'debug' (up to debug log)**, or **'all' (everything)**. 'no' means 'off', and 'yes' means 'info'.
   
-  With 'no', the engine log, including startup and shutdown information and [Debug.message](../references/Debug.md#message), no longer appears on the console. Script errors do not appear on the console either. Logging to a file ( `-forcelog` / `-logerror` ), logging handlers, and the REPL display are not affected, and anything that plugins write directly to standard output still appears.
+  If this option is not specified, it is 'info' while `-repl` is in use and 'off' otherwise. In other words, the engine log does not appear on the console unless you ask for it. To receive the log through a pipe or a file on standard output, add `-consolelog=info`.
   
-  It takes effect only when given directly on the command line ( not from a .cf file or embedded options ). It also works in `MASTER` builds. It has no effect on mobile platforms.
+  With 'off', the engine log, including startup and shutdown information and [Debug.message](../references/Debug.md#message), does not appear on the console. Script errors do not appear on the console either. Logging to a file ( `-forcelog` / `-logerror` ), logging handlers, and the browser display ( `-replweb` ) are not affected, and anything that plugins write directly to standard output still appears. Note that `-loglevel` filters at the source and applies to every destination, including files.
+  
+  Takes effect only when given directly on the command line ( it has no effect in .cf files or embedded options ). It is also available in `MASTER` builds. It has no effect on mobile.
 - **-**repl** (enable the interactive TJS shell / for `KRKRZ_REPL` builds)**  
   Enables the interactive TJS REPL ( Read-Eval-Print Loop ) at startup.
   

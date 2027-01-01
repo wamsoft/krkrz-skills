@@ -1,5 +1,5 @@
 ---
-source_hash: 685d3d970094
+source_hash: 0193636b8348
 ---
 
 # Layer, Bitmap, and ImageFunction
@@ -258,3 +258,4 @@ layer.copyFromBitmapToMainImage(tmp);    // 書き戻し (update が走る)
 - [ImageFunction class reference](../references/ImageFunction.md)
 - [BitmapLayerTreeOwner class reference](../references/BitmapLayerTreeOwner.md)
 - [Graphic System](GraphicSystem.md) — meaning of layer types, drawing faces (`df*`), and operation modes (`om*`)
+- Samples you can run: `layer_basic` ( krkrz_dev の demos.md ) / `layer_tree` ( krkrz_dev の demos.md ) / `image_ops` ( krkrz_dev の demos.md )

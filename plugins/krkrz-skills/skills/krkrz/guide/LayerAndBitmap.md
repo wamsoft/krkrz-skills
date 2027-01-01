@@ -254,3 +254,4 @@ layer.copyFromBitmapToMainImage(tmp);    // 書き戻し (update が走る)
 - [ImageFunction クラスリファレンス](../references/ImageFunction.md)
 - [BitmapLayerTreeOwner クラスリファレンス](../references/BitmapLayerTreeOwner.md)
 - [グラフィックシステム](GraphicSystem.md) — レイヤタイプ・描画方式 (`df*`)・演算モード (`om*`) の意味
+- 動くサンプル: `layer_basic` ( krkrz_dev の demos.md ) / `layer_tree` ( krkrz_dev の demos.md ) / `image_ops` ( krkrz_dev の demos.md )

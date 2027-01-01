@@ -1,10 +1,11 @@
 ---
-source_hash: 8e809704c76d
+source_hash: 9c66b779ad86
 ---
 
 # Logging
 
-Kirikiri Z writes a runtime log to the console and/or a file.
+Kirikiri Z records a runtime log and writes it to the console and/or a file as specified.
+It appears on the console only when you launch with `-consolelog` or `-repl`.
 The output level and format can be controlled in several ways.
 
 For the detailed specification and design, see the guide in src/core:
@@ -36,8 +37,11 @@ To override it at run time, use the command-line option
 This is handy for temporarily collecting a detailed log from a distributed binary other than `MASTER`.
 
 ```
-krkrz64 -loglevel=debug data/
+krkrz64 -loglevel=debug -consolelog=debug data/
 ```
+
+`-loglevel` is the severity at the source and applies to every destination. To see the log on
+the console, also specify `-consolelog`, as in the example above.
 
 ---
 
@@ -46,7 +50,7 @@ krkrz64 -loglevel=debug data/
 | Option | Function |
 |---|---|
 | `-loglevel=<level>` | Set the log level at run time |
-| `-consolelog=no` | Do not write the engine log to the console |
+| `-consolelog=<off\|error\|warn\|info\|debug\|all>` | Lowest severity written to the console ( default: none; `info` with `-repl` ) |
 | `-debug=yes` | Debug mode ( enables debugging aids ) |
 | `-forcelog=yes` | Always write the console log to a file |
 | `-logerror=yes` | Write the log to a file on error |

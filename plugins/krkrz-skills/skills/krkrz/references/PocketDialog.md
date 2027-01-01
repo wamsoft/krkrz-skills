@@ -24,10 +24,10 @@ if(r !== void && r.action == "ok") Debug.message(r.values.name);
 
 スクリーンリーダー向けの [announce](#announce) / [setGameA11y](#setgamea11y) / [a11yLayers](#a11ylayers) などは
 クラス全体に効くメンバで、画面を出していなくても使えます。[ElementsDialog](ElementsDialog.md) にある同名の
-メンバと同じもので、設定は 1 つを共有します。Elements を組み込んでいないビルドではこちらを使います。
+メンバと同じもので、設定は 1 つを共有します。Elements を使っていないときはこちらを使います。
 
-このクラスは `KRKRZ_USE_POCKETDIALOG` を有効にしたビルドでだけ登録されます ( デスクトップと、Elements を外した
-iOS / Android では既定で有効、ほかでは既定で無効 )。使えるかどうかは `typeof global.PocketDialog != "undefined"` で
+このクラスは `KRKRZ_USE_POCKETDIALOG` を有効にしたビルドで登録されます ( 既定で有効 )。
+使えるかどうかは `typeof global.PocketDialog != "undefined"` で
 調べられます。
 
 [setVar](#setvar) などの画面を操作するメソッドは、**表示中だけ**働きます。
@@ -35,6 +35,8 @@ iOS / Android では既定で有効、ほかでは既定で無効 )。使える�
 
 派生クラスの中で別の PocketDialog を作るときは `new global.PocketDialog()` と書いてください
 ( 派生クラスの中の `PocketDialog` は、親クラスのコンストラクタを指します )。
+
+動くサンプル: `pocket_gallery` ( krkrz_dev の demos.md ) / `pocket_settings` ( krkrz_dev の demos.md )
 
 ## メンバー一覧
 

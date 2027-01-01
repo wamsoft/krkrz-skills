@@ -70,11 +70,13 @@ Layers can also be exposed with [setGameA11y](#setgamea11y) / [a11yLayers](#a11y
 and [announce](#announce) makes the screen reader read arbitrary text. For the full specification, see
 `Accessibility (screen reader) support` ( krkrz_dev の specification/accessibility.md ).
 
-The ElementsDialog class is not available in executables built with `KRKRZ_USE_ELEMENTS=OFF`
-( unless `krkrelements.dll`, built with `KRKRZ_ELEMENTS_PLUGIN=ON`, is loaded with `Plugins.link` ).
+On desktop engines, the class becomes available once the plugin `krkrelements.dll` is loaded with `Plugins.link`.
+On other platforms, it is available in engines built with `KRKRZ_USE_ELEMENTS` enabled.
 ElementsDialog is also available in the WINVER (native Windows / D3D11) build
 (non-modal / overlay modal / separate-window modal / flows /
 text input are all supported).
+
+Samples you can run: `elements_gallery` ( krkrz_dev の demos.md ) / `elements_panel` ( krkrz_dev の demos.md ) / `elements_flow` ( krkrz_dev の demos.md )
 
 ## Members
 
@@ -400,7 +402,7 @@ the game draws on its own. Key presses are not buffered but fed to the input tar
 so the input field updates in real time.
 The current version supports only uppercase alphanumeric characters.
 
-The core demo for trying it out is `softkey_ime`.
+A sample you can run: `elements_panel` ( krkrz_dev の demos.md ).
 
 **See also:** [ElementsDialog.hasPhysicalKeyboard](ElementsDialog.md#hasphysicalkeyboard)
 
