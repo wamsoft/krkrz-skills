@@ -1,5 +1,5 @@
 ---
-source_hash: 82b62fe2e2f3
+source_hash: c7a33d4a15f0
 ---
 
 # Features Removed/Added in the Wamsoft Fork
@@ -30,10 +30,10 @@ Implementations that depended on legacy Windows APIs or stood in the way of cros
 
 The following were removed from the engine core and are supplemented by the bundled **Krkr2Compat** or individual plugins (details in [Removed Features](deleted.md)).
 
-- `KAGParser` class → link and use the `KAGParser.dll` plugin
-- `Menu` class → `menu.dll`
+- `KAGParser` class → link and use the `KAGParserEx.dll` plugin
+- `Menu` class → `menu.dll` in the native Windows build; built into the engine in the SDL build (`Menus` ( krkrz_dev の doc/guide/Menu.md ))
 - `Console` class / debug console window (`Debug.console`) → Krkr2Compat
-- `Font.doUserSelect` (font selection dialog) / `System.inputString` (single-line input) → Krkr2Compat
+- `Font.doUserSelect` (font selection dialog) → Krkr2Compat
 - `Layer.hint`, and obsolete methods such as `affineBlend` / `affinePile` / `blendRect` / `pileRect` / `stretchBlend` / `stretchPile` → can be reimplemented in TJS with `operateAffine` / `operateRect` / `operateStretch`
 
 ## Newly added features
@@ -46,16 +46,21 @@ These center on cross-platform support (SDL3) and extensions to GPU rendering, d
 | OpenGL ES rendering path | The lazily initialized GPU draw device `OGLDrawDevice` ( skill `krkrz` の references/OGLDrawDevice.md ) and GL classes such as `Canvas` ( skill `krkrz` の references/Canvas.md ) / `Texture` ( skill `krkrz` の references/Texture.md ) / `ShaderProgram` ( skill `krkrz` の references/ShaderProgram.md ) / `Offscreen` ( skill `krkrz` の references/Offscreen.md ) / VertexBuffer / Matrix32 / Matrix44 |
 | GLCompositor | A class that performs offscreen OpenGL ES compositing behind the scenes even under non-GL draw devices and writes the result back to a Layer (`GLCompositor` ( skill `krkrz` の references/GLCompositor.md )) |
 | Canvas transition drawing | GPU-based screen transition drawing with `Canvas.drawTransition` |
-| Elements-based general-purpose dialogs | Cross-platform UI defined in JSON / Dictionary (the `ElementsDialog` ( skill `krkrz` の references/ElementsDialog.md ) class; details in `Dialog` ( krkrz_dev の doc/guide/ElementsDialog.md )) |
+| GPU draw device | `GPUDrawDevice` ( skill `krkrz` の references/GPUDrawDevice.md ), which uses Direct3D 12 / Vulkan / Metal through SDL_GPU (available in the `SDL_GPU build` ( krkrz_dev の doc/guide/Graphic3DSystem.md )) |
+| PocketDialog | Input screens defined with a dictionary (the `PocketDialog` ( skill `krkrz` の references/PocketDialog.md ) class). Built into the engine |
+| Message, input, and choice dialogs | `System.inform` / `System.confirm` / `System.inputString` / `System.choice` shown with the engine's own screens (`System` ( skill `krkrz` の references/System.md )) |
+| Elements-based general-purpose dialogs | Cross-platform UI defined in JSON / Dictionary (the `ElementsDialog` ( skill `krkrz` の references/ElementsDialog.md ) class). On desktop, link `krkrelements.dll` to use it (details in `Dialog` ( krkrz_dev の doc/guide/ElementsDialog.md )) |
+| Screen reader support | Passes screen contents and operations to the OS screen reader (`announce` / `setGameA11y`, etc.; `PocketDialog` ( skill `krkrz` の references/PocketDialog.md )) |
 | REPL (interactive TJS shell) | Script evaluation and verification via `-repl` / `-replfile` (`REPL` ( krkrz_dev の core/repl.md )) |
 | WebServer | Built-in HTTP + SSE server (`-replweb`). Endpoints can be registered from TJS (`WebServer` ( skill `krkrz` の references/WebServer.md )) |
 | Agent | Automation API for input injection, screen capture and dialog operation (`Agent` ( skill `krkrz` の references/Agent.md )) |
 | FreeType color emoji fonts | Rasterization of CBDT/COLR color emoji (`Font.emojiMode`) |
+| Variable fonts and OS fonts | Variable fonts whose axes (such as weight) can be set, and fonts installed in the OS (`Font` ( skill `krkrz` の references/Font.md )) |
 | Font metadata and lazy loading | Declared in `fonts.json`; the actual file is loaded on first use (reduces executable size) |
 | Gamepad multi-pad redesign | Multiple pad support (logical pad 0 = the most recently used pad), shared `tTVPPadManager` |
 | 3D sound positioning (spatializer) | miniaudio-based position/distance/Doppler/directivity (the `use3D` family of `WaveSoundBuffer` ( skill `krkrz` の references/WaveSoundBuffer.md ), `SoundListener` ( skill `krkrz` の references/SoundListener.md )) |
 | Lip-sync / sound analysis API | `getSoundLevel` / `getSoundSpectrum` / `getVowel` / `getVisBuffer` |
-| 3D / effect plugins | threepp (a three.js port) / Effekseer / Live2D / GLES helpers |
+| 3D / effect plugins | threepp (a three.js port) / Effekseer / Live2D / LivLiv / Lottie / GLES helpers (`Plugins` ( krkrz_dev の doc/guide/Plugins.md )) |
 | Media Foundation HW movies | Hardware decoding via `IMFMediaEngine` (default for mp4/wmv; disable with `-mediaengine=no`) |
 | On-screen debug displays | Gamepad state (PadOverlay), memory monitoring, render thread utilization (DrawStats) |
 | DPI awareness / borderless fullscreen / long paths | PerMonitorV2 DPI awareness (when moving to a monitor with a different scale factor, the pixel size of the drawing area is kept and only the frame is redrawn), `\\?\` extended path support |

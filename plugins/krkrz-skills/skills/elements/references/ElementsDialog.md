@@ -822,7 +822,7 @@ GPU 版 (`ElementsVectorRendering.md` ( krkrz_dev の ElementsVectorRendering.md
   転送も同じ判定を使う
 - **D3D11**: 転送は `ReleaseBuffer` / `ReleaseBufferRect`、 提示 (`PresentOverlay`) は
   `RenderSRV` で描くだけ。 提示のコストはパネルの大きさに依らない
-- 切り分け用: 環境変数 `KRKRZ_DLGTEX=pbo` で overlay を常に PBO にする。 ゲーム本画面は
+- 切り分け用: ゲーム本画面の転送は
   `System.texUploadUsePBO` (void = 自動 / true = PBO / false = 直接) か環境変数
   `KRKRZ_GLTEXUP=pbo|direct`。 `KRKRZ_GLTEXFMT=rgba` / `rgba-noswizzle` で BGRA のテクスチャ
   (と読み出し時の赤青の入れ替え) が無い GL を再現できる (BGRA が無い GL では overlay の画素を
